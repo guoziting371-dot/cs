@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>计算机学生模拟人生（15岁—55岁）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #0B1120;
+      color: #E2E8F0;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.08), transparent 35%),
+        linear-gradient(rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-enter {
+      animation: fadeSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes statPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    .stat-pop {
+      animation: statPop 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .cursor-blink {
+      animation: blinkCursor 1s infinite;
+    }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
+    }
+
+    .crisis-pulse {
+      animation: pulseDanger 1.6s infinite;
+    }
+
+    @keyframes glitchShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-3px, 2px); }
+      40% { transform: translate(3px, -2px); }
+      60% { transform: translate(-2px, -1px); }
+      80% { transform: translate(2px, 2px); }
+    }
+
+    .glitch-enter {
+      animation: glitchShake 0.45s ease-in-out 2;
+    }
+
+    .choice-btn, .char-card {
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .choice-btn:not(:disabled):hover {
+      transform: translateY(-2px);
+      border-color: rgba(34, 211, 238, 0.65);
+      box-shadow: 0 8px 24px -8px rgba(6, 182, 212, 0.28);
+    }
+
+    .choice-btn:not(:disabled):active {
+      transform: scale(0.99);
+    }
+
+    .char-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px -8px rgba(139, 92, 246, 0.25);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-100">
+
+  <!-- Top IDE Header -->
+  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-4xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20">
+          <i data-lucide="terminal" class="w-4 h-4"></i>
+        </div>
+        <div class="truncate flex items-center gap-2">
+          <h1 class="font-bold text-sm sm:text-base text-slate-100 truncate">计算机学生模拟人生</h1>
+          <span class="hidden sm:inline-block font-mono-code text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-400 border border-slate-700">v15.0→v55.0</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btn-journal" type="button" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer" title="Git 提交记录">
+          <i data-lucide="git-commit-horizontal" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span class="hidden sm:inline">人生日志</span>
+          <span id="journal-count" class="font-mono-code bg-slate-800 text-cyan-300 border border-slate-700 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+        </button>
+
+        <button id="btn-gallery" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer" title="结局图鉴">
+          <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span class="hidden sm:inline">结局图鉴</span>
+          <span id="gallery-count" class="font-mono-code bg-slate-800 text-amber-300 border border-slate-700 px-1.5 py-0.2 rounded-full text-[10px]">0/9</span>
+        </button>
+
+        <button id="btn-sound" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer" title="切换音效">
+          <i id="icon-sound-on" data-lucide="volume-2" class="w-4 h-4"></i>
+          <i id="icon-sound-off" data-lucide="volume-x" class="w-4 h-4 hidden"></i>
+        </button>
+
+        <button id="btn-restart-top" type="button" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-950/50 transition-colors cursor-pointer" title="重开人生">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">重开</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 sm:gap-5">
+
+    <!-- START SCREEN -->
+    <section id="screen-start" class="animate-enter bg-slate-900/90 rounded-2xl border border-slate-800 shadow-xl overflow-hidden">
+      <div class="bg-gradient-to-br from-slate-900 via-cyan-950/60 to-violet-950/60 p-5 sm:p-10 relative overflow-hidden border-b border-slate-800">
+        <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-12 -bottom-12 w-48 h-48 rounded-full bg-violet-500/10 blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 max-w-2xl space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/70 border border-cyan-500/30 text-cyan-300 text-xs font-mono-code">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>> ./init_cs_life.sh --age=15..55</span>
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-bold tracking-tight text-white">
+            计算机学生模拟人生<span class="text-cyan-400 cursor-blink">_</span>
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            从高一机房的光标闪烁出发，穿过《数据结构》的深夜、ACM 实验室、大厂 996 告警群、大模型冲击波与 35 岁分水岭。小心分配你的发量精力，别在凌晨三点触发蓝屏。
+          </p>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-8 space-y-5 sm:space-y-6">
+        <div>
+          <h3 class="text-xs font-mono-code uppercase tracking-wider text-slate-400 mb-3">
+            // 选择初始角色（硬件与经济起点决定专属分支）
+          </h3>
+          <div id="character-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-800">
+          <div id="selected-char-preview" class="text-xs text-slate-300 space-y-1"></div>
+          <button id="btn-start-game" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 sm:py-3 rounded-xl bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-cyan-950/50 transition-all shrink-0 cursor-pointer">
+            <span id="btn-start-label">编译并启动人生</span>
+            <i data-lucide="play" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY HUD + STAGE -->
+    <section id="screen-game" class="hidden flex-col gap-3.5 sm:gap-4">
+
+      <!-- Status Panel (Compact 5-column single row on mobile!) -->
+      <div id="status-panel" class="bg-slate-900/90 rounded-2xl border border-slate-800 shadow-lg p-3 sm:p-5 space-y-2.5 sm:space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="hud-char-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-950/80 text-cyan-300 border border-cyan-500/30 text-xs font-semibold"></span>
+            <span id="hud-age" class="font-mono-code inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-400 border border-slate-700 text-xs font-bold">
+              15岁
+            </span>
+            <span id="hud-stage" class="text-xs sm:text-sm font-semibold text-slate-200">
+              第一幕 · 分科抉择
+            </span>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span id="hud-step-label" class="font-mono-code text-[11px]">1/10</span>
+            <div class="w-16 sm:w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-violet-500 rounded-full transition-all duration-300" style="width: 10%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 Stats Grid (1 compact row on mobile) -->
+        <div class="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+          <div class="bg-slate-950/70 rounded-xl px-1.5 sm:px-3 py-1.5 sm:py-2 border border-slate-800 text-center sm:text-left">
+            <div class="flex items-center justify-center sm:justify-between text-[10px] sm:text-[11px] text-slate-400 mb-0.5">
+              <span class="sm:hidden">算法</span>
+              <span class="hidden sm:inline">工程算法</span>
+              <span id="delta-algo" class="font-mono-code font-semibold hidden"></span>
+            </div>
+            <div id="stat-algo" class="font-mono-code text-sm sm:text-lg font-bold text-cyan-400 tabular-nums">20</div>
+          </div>
+
+          <div class="bg-slate-950/70 rounded-xl px-1.5 sm:px-3 py-1.5 sm:py-2 border border-slate-800 text-center sm:text-left">
+            <div class="flex items-center justify-center sm:justify-between text-[10px] sm:text-[11px] text-slate-400 mb-0.5">
+              <span class="sm:hidden">架构</span>
+              <span class="hidden sm:inline">系统架构</span>
+              <span id="delta-arch" class="font-mono-code font-semibold hidden"></span>
+            </div>
+            <div id="stat-arch" class="font-mono-code text-sm sm:text-lg font-bold text-violet-400 tabular-nums">20</div>
+          </div>
+
+          <div class="bg-slate-950/70 rounded-xl px-1.5 sm:px-3 py-1.5 sm:py-2 border border-slate-800 text-center sm:text-left">
+            <div class="flex items-center justify-center sm:justify-between text-[10px] sm:text-[11px] text-slate-400 mb-0.5">
+              <span class="sm:hidden">商业</span>
+              <span class="hidden sm:inline">产品商业</span>
+              <span id="delta-biz" class="font-mono-code font-semibold hidden"></span>
+            </div>
+            <div id="stat-biz" class="font-mono-code text-sm sm:text-lg font-bold text-amber-400 tabular-nums">15</div>
+          </div>
+
+          <div id="box-energy" class="bg-slate-950/70 rounded-xl px-1.5 sm:px-3 py-1.5 sm:py-2 border border-slate-800 transition-colors text-center sm:text-left">
+            <div class="flex items-center justify-center sm:justify-between text-[10px] sm:text-[11px] text-slate-400 mb-0.5">
+              <span class="flex items-center gap-0.5 sm:gap-1">
+                <span class="sm:hidden">精力</span>
+                <span class="hidden sm:inline">发量精力</span>
+                <span id="badge-low-energy" class="hidden px-1 py-0.2 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 text-[9px] font-bold">!</span>
+              </span>
+              <span id="delta-energy" class="font-mono-code font-semibold hidden"></span>
+            </div>
+            <div class="flex items-baseline justify-center sm:justify-start gap-1">
+              <span id="stat-energy" class="font-mono-code text-sm sm:text-lg font-bold text-emerald-400 tabular-nums">60</span>
+              <span class="hidden sm:inline font-mono-code text-[10px] text-slate-500">/100</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/70 rounded-xl px-1.5 sm:px-3 py-1.5 sm:py-2 border border-slate-800 text-center sm:text-left">
+            <div class="flex items-center justify-center sm:justify-between text-[10px] sm:text-[11px] text-slate-400 mb-0.5">
+              <span class="sm:hidden">积蓄</span>
+              <span class="hidden sm:inline">积蓄人脉</span>
+              <span id="delta-wealth" class="font-mono-code font-semibold hidden"></span>
+            </div>
+            <div id="stat-wealth" class="font-mono-code text-sm sm:text-lg font-bold text-sky-400 tabular-nums">20</div>
+          </div>
+        </div>
+
+        <!-- Flags / Tags -->
+        <div class="flex items-start gap-2 pt-0.5">
+          <span class="font-mono-code text-[11px] text-slate-500 shrink-0 mt-0.5">flags:</span>
+          <div id="hud-flags" class="flex flex-wrap gap-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Story / Event Card -->
+      <div id="story-card" class="bg-slate-900/95 rounded-2xl border border-slate-800 shadow-xl p-4 sm:p-8 space-y-4 sm:space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="event-type-badge" class="font-mono-code inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-950 text-cyan-300 border border-cyan-500/30">
+            MAIN_NODE
+          </span>
+          <span id="event-age-note" class="font-mono-code text-xs text-slate-400"></span>
+        </div>
+
+        <div class="space-y-2.5 sm:space-y-3">
+          <h2 id="event-title" class="text-lg sm:text-2xl font-bold text-white leading-snug"></h2>
+          <p id="event-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <!-- Settlement Feedback Box -->
+        <div id="settlement-box" class="hidden rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-3 animate-enter">
+          <div class="flex items-center gap-2 text-xs font-mono-code text-emerald-400">
+            <i data-lucide="terminal" class="w-4 h-4"></i>
+            <span>[BUILD SUCCESS] 执行结果</span>
+          </div>
+          <p id="settlement-note" class="text-sm text-slate-200 leading-relaxed"></p>
+          <div id="settlement-deltas" class="flex flex-wrap gap-2"></div>
+          <div class="pt-1 flex justify-end">
+            <button id="btn-next-step" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 sm:py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 active:scale-[0.99] text-white text-sm font-semibold transition-all cursor-pointer">
+              <span>继续执行下一步</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Choices List -->
+        <div id="choices-container" class="space-y-2.5 pt-1"></div>
+      </div>
+
+    </section>
+
+    <!-- ENDING SCREEN -->
+    <section id="screen-ending" class="hidden flex-col gap-5 animate-enter">
+      <div class="bg-slate-900/95 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
+        <div id="ending-banner" class="bg-gradient-to-br from-slate-950 via-cyan-950/70 to-violet-950/70 p-5 sm:p-9 space-y-3 border-b border-slate-800">
+          <div id="ending-badge" class="font-mono-code inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 text-xs font-semibold">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>PROCESS EXITED · 人生终章</span>
+          </div>
+          <h2 id="ending-title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white"></h2>
+          <p id="ending-epigram" class="text-cyan-200/90 italic text-sm sm:text-base"></p>
+        </div>
+
+        <div class="p-5 sm:p-8 space-y-6">
+          <p id="ending-summary" class="text-slate-300 text-sm sm:text-base leading-relaxed whitespace-pre-line"></p>
+
+          <!-- Hidden Easter Egg Card -->
+          <div id="ending-easter-egg" class="hidden rounded-xl bg-gradient-to-r from-amber-950/60 to-cyan-950/60 border border-amber-500/40 p-5 space-y-2">
+            <div class="flex items-center gap-2 text-amber-300 font-semibold text-sm">
+              <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+              <span>隐藏彩蛋结局解锁：【开源火种】</span>
+            </div>
+            <p class="text-sm text-amber-100/90 leading-relaxed">
+              你早年随手提交的开源补丁与公益工具，在时间深处演化成了一项服务数百万偏远地区师生的底层基础设施。全球开发者大会的致敬短片里，你的 GitHub ID 静静闪烁在致谢名单最上方。
+            </p>
+          </div>
+
+          <!-- Final Stats Summary -->
+          <div class="pt-4 border-t border-slate-800 space-y-3">
+            <h3 class="text-xs font-mono-code uppercase tracking-wider text-slate-400">// 最终人生快照</h3>
+            <div id="ending-char-summary" class="text-sm text-slate-300"></div>
+            <div id="ending-stats-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1" id="ending-flags"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
+            <div class="flex items-center gap-2">
+              <button id="btn-ending-journal" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-200 text-sm font-medium transition-colors cursor-pointer">
+                <i data-lucide="git-commit-horizontal" class="w-4 h-4 text-cyan-400"></i>
+                <span>Commit 日志</span>
+              </button>
+              <button id="btn-ending-gallery" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-200 text-sm font-medium transition-colors cursor-pointer">
+                <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+                <span>结局图鉴</span>
+              </button>
+            </div>
+            <button id="btn-play-again" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white text-sm font-semibold shadow-md transition-all cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>新建分支重开</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: Git Commit Journal -->
+  <div id="modal-journal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[88vh] pb-[env(safe-area-inset-bottom)] flex flex-col shadow-2xl border border-slate-800 overflow-hidden animate-enter">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="git-commit-horizontal" class="w-4 h-4 text-cyan-400"></i>
+          <h3 class="font-bold text-base text-white">Git Commit 人生日志</h3>
+        </div>
+        <button id="close-journal" type="button" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="journal-list" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Ending Gallery -->
+  <div id="modal-gallery" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[88vh] pb-[env(safe-area-inset-bottom)] flex flex-col shadow-2xl border border-slate-800 overflow-hidden animate-enter">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+          <h3 class="font-bold text-base text-white">55岁结局图鉴</h3>
+        </div>
+        <button id="close-gallery" type="button" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="gallery-list" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Restart Confirmation -->
+  <div id="modal-restart" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-xs p-4">
+    <div class="bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-800 space-y-4 animate-enter">
+      <h3 class="font-bold text-lg text-white">重置当前分支？</h3>
+      <p class="text-sm text-slate-400">当前进度将不会保存，确定要回到角色选择界面吗？</p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="cancel-restart" type="button" class="px-4 py-2 rounded-xl border border-slate-700 text-sm font-medium text-slate-300 hover:bg-slate-800 cursor-pointer">取消</button>
+        <button id="confirm-restart" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold cursor-pointer">确定重开</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+    // ==========================================
+    // Inline SVG Icons (Zero external CDN dependency)
+    // ==========================================
+    const ICON_PATHS = {
+      'terminal': '<polyline points="4 17 10 11 4 5"></polyline><line x1="12" x2="20" y1="19" y2="19"></line>',
+      'git-commit-horizontal': '<circle cx="12" cy="12" r="3"></circle><line x1="3" x2="9" y1="12" y2="12"></line><line x1="15" x2="21" y1="12" y2="12"></line>',
+      'trophy': '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>',
+      'volume-2': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>',
+      'volume-x': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" x2="16" y1="9" y2="15"></line><line x1="16" x2="22" y1="9" y2="15"></line>',
+      'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path>',
+      'play': '<polygon points="6 3 20 12 6 21 6 3"></polygon>',
+      'arrow-right': '<path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path>',
+      'sparkles': '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>',
+      'flame': '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>',
+      'x': '<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>',
+      'cpu': '<rect width="16" height="16" x="4" y="4" rx="2"></rect><rect width="6" height="6" x="9" y="9" rx="1"></rect><path d="M15 2v2"></path><path d="M15 20v2"></path><path d="M2 15h2"></path><path d="M2 9h2"></path><path d="M20 15h2"></path><path d="M20 9h2"></path><path d="M9 2v2"></path><path d="M9 20v2"></path>',
+      'book-check': '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path><path d="m9 9.5 2 2 4-4"></path>',
+      'rocket': '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path>',
+      'code-2': '<path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path>',
+      'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>',
+      'alert-triangle': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>'
+    };
+
+    function renderIcons() {
+      document.querySelectorAll('i[data-lucide]').forEach((el) => {
+        const name = el.getAttribute('data-lucide');
+        const paths = ICON_PATHS[name];
+        if (!paths) return;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        if (el.id) svg.id = el.id;
+        svg.setAttribute('class', el.getAttribute('class') || 'w-4 h-4');
+        svg.innerHTML = paths;
+        el.replaceWith(svg);
+      });
+    }
+
+    function launchConfetti() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;';
+        document.body.appendChild(canvas);
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const ctx = canvas.getContext('2d');
+        const colors = ['#22d3ee', '#a78bfa', '#34d399', '#fbbf24', '#f472b6'];
+        const particles = Array.from({ length: 65 }, () => ({
+          x: canvas.width * 0.5,
+          y: canvas.height * 0.55,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.8) * 14 - 3,
+          size: Math.random() * 6 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1
+        }));
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = false;
+          for (const p of particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.35;
+            p.life -= 0.016;
+            if (p.life > 0) {
+              alive = true;
+              ctx.globalAlpha = p.life;
+              ctx.fillStyle = p.color;
+              ctx.fillRect(p.x, p.y, p.size, p.size * 0.6);
+            }
+          }
+          if (alive) requestAnimationFrame(tick);
+          else canvas.remove();
+        }
+        requestAnimationFrame(tick);
+      } catch {}
+    }
+
+    // ==========================================
+    // Web Audio API Synthesizer
+    // ==========================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function getCtx() {
+        if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'sine', vol = 0.08, delay = 0) {
+        if (muted) return;
+        try {
+        const audioCtx = getCtx();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration + 0.02);
+        } catch {}
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        },
+        click() { playTone(640, 0.06, 'triangle', 0.05); },
+        positive() {
+          playTone(587.33, 0.1, 'sine', 0.05, 0);
+          playTone(880, 0.14, 'sine', 0.05, 0.06);
+        },
+        crisis() {
+          playTone(196, 0.22, 'sawtooth', 0.05, 0);
+          playTone(146.83, 0.32, 'sawtooth', 0.05, 0.15);
+        },
+        suddenDeath() {
+          playTone(130.81, 0.18, 'square', 0.06, 0);
+          playTone(110, 0.25, 'sawtooth', 0.06, 0.15);
+          playTone(73.42, 0.6, 'sawtooth', 0.06, 0.35);
+        },
+        ending() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            playTone(f, 0.25, 'sine', 0.05, i * 0.08);
+          });
+        }
+      };
+    })();
+
+    // ==========================================
+    // Constants & Playable Characters
+    // ==========================================
+    const STAT_LABELS = {
+      algo: '工程算法',
+      arch: '系统架构',
+      biz: '产品商业',
+      energy: '发量精力',
+      wealth: '积蓄人脉'
+    };
+
+    const CHARACTERS = [
+      {
+        id: 'lu_xinghe',
+        name: '陆星河',
+        title: '一线中产 · 信息学竞赛生',
+        icon: 'cpu',
+        colorBg: 'bg-cyan-950 border-cyan-500/40 text-cyan-300',
+        badgeBg: 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30',
+        bio: '家里从小配了高配主机与竞赛教练，高一就啃过 C++ 与动态规划，但文化课偏科且习惯单打独斗。',
+        traits: ['竞赛底子', '键盘侠客'],
+        perkNote: '专属特色：开局工程算法高达 30，高一可解锁停课冲刺 NOI 竞赛路线，更容易直通顶会与保研。',
+        initialStats: { algo: 30, arch: 15, biz: 10, energy: 60, wealth: 20 },
+        initialFlags: ['竞赛底子', '键盘侠客']
+      },
+      {
+        id: 'shen_qingqiu',
+        name: '沈清秋',
+        title: '普通工薪 · 理科全能学霸',
+        icon: 'book-check',
+        colorBg: 'bg-emerald-950 border-emerald-500/40 text-emerald-300',
+        badgeBg: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+        bio: '没有竞赛资源也没有留学预算，全靠刷题与稳扎稳打冲名校。抗压极强、精打细算，极其看重秋招性价比。',
+        traits: ['寒门卷王', '精打细算'],
+        perkNote: '专属特色：开局发量精力高达 70（积蓄人脉 10），大二可解锁奖学金+机房助管攒钱路线，稳健上岸。',
+        initialStats: { algo: 20, arch: 20, biz: 15, energy: 70, wealth: 10 },
+        initialFlags: ['寒门卷王', '精打细算']
+      },
+      {
+        id: 'zhou_zimo',
+        name: '周子墨',
+        title: '富裕家庭 · 创客与开源玩家',
+        icon: 'rocket',
+        colorBg: 'bg-violet-950 border-violet-500/40 text-violet-300',
+        badgeBg: 'bg-violet-500/15 text-violet-300 border border-violet-500/30',
+        bio: '家庭能兜底海外名校学费或创业试错成本，高中就折腾树莓派与开源项目，但对枯燥八股文和无意义 KPI 极易厌倦。',
+        traits: ['硬件极客', '试错兜底'],
+        perkNote: '专属特色：开局产品商业 25、积蓄人脉 35，毕业可无门槛赴美/海外读硕，33 岁解锁带资独立创业线。',
+        initialStats: { algo: 15, arch: 15, biz: 25, energy: 60, wealth: 35 },
+        initialFlags: ['硬件极客', '试错兜底']
+      },
+      {
+        id: 'xu_anran',
+        name: '许安然',
+        title: '三线小城 · 普通本科逆袭派',
+        icon: 'code-2',
+        colorBg: 'bg-amber-950 border-amber-500/40 text-amber-300',
+        badgeBg: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
+        bio: '起点普通院校，大一才第一次系统写代码。靠自学开源课程、接外包和死磕项目一步步往上爬，极其看重现金流与退路。',
+        traits: ['野路子逆袭', '现金流敏感'],
+        perkNote: '专属特色：大二可解锁接小程序外包攒第一桶金，38 岁可解锁远程工作 + 独立软件变现专属避险路线。',
+        initialStats: { algo: 15, arch: 15, biz: 20, energy: 65, wealth: 15 },
+        initialFlags: ['野路子逆袭', '现金流敏感']
+      }
+    ];
+
+    // ==========================================
+    // Endings Catalog (9 Main + Sudden Death + Open Source Egg)
+    // ==========================================
+    const ENDINGS_CATALOG = [
+      {
+        id: 'sudden_death',
+        title: '【隐藏结局】凌晨三点的蓝屏：过劳猝死',
+        epigram: '“你优化了系统的每一个毫秒，却忘了给自己的心跳留一个熔断机制。”',
+        hint: '在经历过过劳宕机后，依然长期透支发量精力归零（或高压连轴熬夜）',
+        isSuddenDeath: true,
+        summary: '凌晨 03:14，IDE 里的最后一行代码刚刚编译通过，告警群的消息还在疯狂跳动。你突然感到胸口一阵剧烈的紧缩，视线里的屏幕开始重影、发白，随即彻底陷入黑暗。救护车赶到时，你的机械键盘还亮着幽蓝的背光。人生的进程没有等到 55 岁的退休节点，而是被强行 `kill -9` 在了最拼命的那一年。'
+      },
+      {
+        id: 'exile',
+        title: '铁窗与数字流放',
+        epigram: '“你亲手写下的灰色算法，最终变成了起诉书上的呈堂证供。”',
+        hint: '持有【学术污点】或【黑产隐患】',
+        summary: '55岁的你看着新闻里通报的数据造假或非法爬取隐私案，只觉得一切荒诞又真实。当年为了赶发论文微调的那组基线数据，或者为了 KPI 写进生产环境的杀熟与越权采集代码，在多年后的审计与监管风暴里连本带利地反噬了回来。行业封杀、履历清零，你彻底失去了在这个领域重新敲下 `Hello World` 的资格。'
+      },
+      {
+        id: 'burnout_outsider',
+        title: '过劳宕机的局外人',
+        epigram: '“你修好了无数线上服务，唯独没能修好自己被透支的神经系统。”',
+        hint: '累计触发 2 次过劳宕机，或最终发量精力 < 20',
+        summary: '长期昼夜颠倒与高强度 on-call 彻底耗干了你的生理机能。55岁的你提前告别了所有技术一线，每天按时吞下助眠药，听到微信提示音都会条件反射地心悸。你比谁都懂高并发架构的容灾设计，却唯独忘了给自己的人生加上限流阀。'
+      },
+      {
+        id: 'turing_tower',
+        title: '图灵塔的守望者',
+        epigram: '“在算力与论文的尽头，你为计算机科学守住了一寸纯粹的边界。”',
+        hint: '工程算法 ≥ 75 且持有【学术坚守】或【技术伦理】',
+        summary: '55岁的你已是顶尖高校的教授兼顶会主席。从当年 GPU 炸裂也要硬着头皮重跑实验开始，你从未对学术真实性有过半步退让。你的名字印在教材与经典论文的作者栏里，学生们既敬畏你严苛的 Code Review，也钦佩你在浮躁浪潮里那份稀缺的定力。'
+      },
+      {
+        id: 'arch_master',
+        title: '基础架构宗师',
+        epigram: '“百万并发稳如磐石，因为你把工程敬畏写进了每一行底层代码。”',
+        hint: '系统架构 ≥ 75 且持有【技术伦理】',
+        summary: '三十余年的底层基建打磨，让你成为业内公认的定海神针。55岁的你不再天天盯着监控面板，而是作为首席架构师把关最核心的技术演进。年轻工程师们流传着你的传说：凡是你签字通过的架构方案，大促零点从来不会挂。'
+      },
+      {
+        id: 'ai_creator',
+        title: 'AI 浪潮造物主',
+        epigram: '“当代码开始自己写代码，你站在浪潮之巅重新定义了人机协作。”',
+        hint: '持有【AI先驱】且产品商业 ≥ 65',
+        summary: '在 AI 编程冲击波横扫行业时，你没有躲在旧技术栈里瑟瑟发抖，而是第一时间转型大模型 Infra 与智能体应用。55岁的你主导的 AI 工程平台服务了全球数百万开发者，用技术杠杆撬动了远超个人手写代码的时代影响力。'
+      },
+      {
+        id: 'unicorn_partner',
+        title: '独角兽合伙人 / 自由开发者',
+        epigram: '“你把晦涩的技术能力，翻译成了商业世界最硬核的现金流。”',
+        hint: '产品商业 ≥ 70 且积蓄人脉 ≥ 65',
+        summary: '从早期的商业实习、接外包到担任 CTO 或打造自己的 SaaS 产品矩阵，你从来不是只会埋头写代码的工具人。55岁的你早已实现财务自由，手握股权与源源不断的被动收入，从容地决定自己什么时候想写代码、什么时候去度假。'
+      },
+      {
+        id: 'state_tech_guardian',
+        title: '体制内科技护航者',
+        epigram: '“没有一夜暴富的神话，但关键基础设施的稳定运行里有你的名字。”',
+        hint: '持有【体制内安稳】且发量精力 ≥ 50',
+        summary: '当年选择进入银行科技部或科研院所时，曾有人笑你不够“极客”。但 55 岁的你回头望去，发量尚存、作息规律、退休保障体面，你主持改造的核心系统稳稳支撑了千万级用户的日常运转。安稳而有尊严地走到退休前夜，何尝不是另一种胜利。'
+      },
+      {
+        id: 'digital_nomad',
+        title: '松弛的数字游民',
+        epigram: '“写代码是为了生活，而不是为了在工位上耗尽生活。”',
+        hint: '未进入上述核心线，但发量精力 ≥ 60',
+        summary: '你没有执着于大厂职级、顶会头衔或百亿估值，而是在看清行业内卷的真相后，把技术变成了换取自由的工具。55岁的你精力充沛，或许在大理或海边开着一间安静的咖啡馆，偶尔接几单有趣的远程架构咨询，把人生真正还给了自己。'
+      },
+      {
+        id: 'ordinary_coder',
+        title: '平凡的码农同行者',
+        epigram: '“写过无数普通需求，修过无数寻常 Bug，也算踏踏实实码完了一生。”',
+        hint: '兜底结局',
+        summary: '55岁的你准备合上陪伴多年的笔记本电脑。回望这四十年，既有上线成功的雀跃，也有深夜排查 Bug 的狼狈。你没有成为改变世界的传奇极客，也没有跌入过劳的深渊，而是在一个普通的技术岗位上兢兢业业地养活了家人、度过了完整而踏实的一生。'
+      }
+    ];
+
+    // ==========================================
+    // Random Events Pool (8 authentic CS events)
+    // ==========================================
+    const RANDOM_EVENTS = [
+      {
+        id: 're_rmrf',
+        title: '随机事件 · `rm -rf` 惊魂夜',
+        minStep: 2,
+        maxStep: 8,
+        desc: '深夜两点半，你困得眼皮打架，在终端里敲下一行清理脚本并按下回车——三秒后你突然意识到：刚才连的似乎是测试/预发环境的核心目录！',
+        choices: [
+          {
+            label: 'A. 瞬间清醒！立刻断网、查快照日志并连夜恢复备份',
+            effect: () => ({
+              deltas: { energy: -10, arch: 10 },
+              note: '冷汗湿透了后背，好在平时留了快照没酿成大祸。从此你对每一次生产操作都怀有十二分的敬畏。'
+            })
+          },
+          {
+            label: 'B. 装作无事发生，悄悄用本地旧备份覆盖回去',
+            effect: () => ({
+              deltas: { biz: 5, energy: -5 },
+              note: '虽然蒙混过关，但接下来整整一周你每次听到群消息提示音都心惊肉跳。'
+            })
+          }
+        ]
+      },
+      {
+        id: 're_baguwen',
+        title: '随机事件 · 八股文与白板手撕地狱',
+        minStep: 2,
+        maxStep: 7,
+        desc: '招聘季/跳槽季来了，面试官推过来一张白纸：“请不用 IDE，手写一下红黑树左旋和 LRU 缓存，顺便聊聊 MySQL MVCC 底层实现。”',
+        choices: [
+          {
+            label: 'A. 闭关刷穿力扣 Hot 100 与底层源码，硬刚过关',
+            effect: () => ({
+              deltas: { algo: 10, energy: -10 },
+              note: '掉了一把头发，但你对数据结构与底层原理的肌肉记忆彻底拉满。'
+            })
+          },
+          {
+            label: 'B. 重点讲清楚自己做过的真实业务架构与权衡',
+            effect: () => ({
+              deltas: { biz: 10, arch: 5 },
+              note: '虽然算法细节卡了一下，但你清晰的工程表达还是打动了务实的用人主管。'
+            })
+          }
+        ]
+      },
+      {
+        id: 're_p0_eve',
+        title: '随机事件 · 除夕夜 P0 线上告警',
+        minStep: 4,
+        maxStep: 9,
+        desc: '大年三十晚上八点，春晚刚开场，你刚夹起一颗饺子，手机突然响起夺命连环告警：核心服务内存泄漏，QPS 断崖式下跌！',
+        choices: [
+          {
+            label: 'A. 放下筷子，用手机开热点蹲在客厅角落排查 Dump 日志',
+            effect: () => ({
+              deltas: { arch: 10, wealth: 5, energy: -15 },
+              note: '零点钟声响起时服务恢复了正常。老板在群里发了个大红包，但父母看着你疲惫的背影叹了口气。'
+            })
+          }
+        ]
+      },
+      {
+        id: 're_relative_printer',
+        title: '随机事件 · 亲戚的“做个淘宝”',
+        minStep: 1,
+        maxStep: 8,
+        desc: '亲戚聚会时，表叔拍着你肩膀笑呵呵地说：“你是学计算机的吧？帮我修下打印机，顺便花两天帮我做个类似淘宝的小程序，都是自家人就不谈钱了哈。”',
+        choices: [
+          {
+            label: 'A. 笑着掏出外包报价单：“叔，淘宝光服务器一年就得几十万呢”',
+            effect: () => ({
+              deltas: { biz: 10 },
+              note: '用专业常识和幽默感礼貌劝退了白嫖需求，既没伤和气又守住了时间。'
+            })
+          },
+          {
+            label: 'B. 实在抹不开面子，周末花两天帮他搭了个简易模板',
+            effect: () => ({
+              deltas: { energy: -10, wealth: 5 },
+              note: '累了个半死，但表叔逢人就夸你技术好，后来还真给你介绍了个靠谱人脉。'
+            })
+          }
+        ]
+      },
+      {
+        id: 're_github_star',
+        title: '随机事件 · GitHub Star 破万',
+        minStep: 3,
+        maxStep: 9,
+        desc: '你半年前随手写的一个效率小工具，昨晚突然被海外技术大佬转发到社交平台，一夜之间 GitHub Star 飙升破万，邮箱里躺着好几封猎头与风投的邀约！',
+        choices: [
+          {
+            label: 'A. 抓住热度，连夜补全英文文档并规划商业化/开源生态',
+            effect: () => ({
+              deltas: { biz: 10, wealth: 15, arch: 5 },
+              addFlags: ['开源极客'],
+              note: '这次意外走红成了你履历上最闪亮的一笔，行业影响力瞬间打开。'
+            })
+          }
+        ]
+      },
+      {
+        id: 're_layoff_n1',
+        title: '随机事件 · 裁员大礼包 N+1',
+        minStep: 5,
+        maxStep: 9,
+        desc: '周三上午，HR 和主管把你叫进了一间没有窗户的小会议室，桌上放着一份《协商解除劳动合同协议书》：“公司业务调整，这是 N+1 方案。”',
+        choices: [
+          {
+            label: 'A. 坦然签字拿钱，正好借机休息一个月调整状态再出发',
+            effect: () => ({
+              deltas: { wealth: 15, energy: 15 },
+              note: '走出公司大楼那一刻阳光格外刺眼，银行卡到账的 N+1 让你意外地感到久违的松弛。'
+            })
+          },
+          {
+            label: 'B. 焦虑爆表，当晚就开始海投简历通宵刷题',
+            effect: () => ({
+              deltas: { algo: 10, wealth: 5, energy: -15 },
+              note: '你用极高的效率无缝衔接了下一份工作，但紧绷的神经几乎没有得到任何喘息。'
+            })
+          }
+        ]
+      },
+      {
+        id: 're_ai_copilot',
+        title: '随机事件 · AI 编程助手冲击波',
+        minStep: 4,
+        maxStep: 9,
+        desc: '最新发布的 AI 编程助手在公司内网刷屏了——原本需要初级工程师写一下午的增删改查接口，它只用了 20 秒就生成完毕并附带了单元测试。',
+        choices: [
+          {
+            label: 'A. 立刻把重复编码交给 AI，自己专注系统设计与业务抽象',
+            effect: () => ({
+              deltas: { biz: 5, arch: 10 },
+              note: '你的开发效率翻倍，从“代码搬运工”顺滑地升级成了“AI 审校架构师”。'
+            })
+          },
+          {
+            label: 'B. 感到深深的替代危机，怀疑自己学了这么多年还有什么意义',
+            effect: () => ({
+              deltas: { energy: -10 },
+              note: '焦虑在深夜蔓延，你失眠着刷了一整晚技术论坛。'
+            })
+          }
+        ]
+      },
+      {
+        id: 're_pr_merged',
+        title: '随机事件 · 十年后的 PR 合并通知',
+        minStep: 6,
+        maxStep: 9,
+        desc: '邮箱突然收到一封来自 GitHub 的通知：你多年前提交的一个离线同步容错补丁，今天被一个乡村医疗公益系统正式合并，维护者在感谢信里写着“它救了山区断网时的数据”。',
+        choices: [
+          {
+            label: 'A. 微笑着给这个项目点个 Star，继续写好手头每一行代码',
+            effect: () => ({
+              deltas: { energy: 20, algo: 5 },
+              altruism: 1,
+              note: '原来代码真的可以跨越十年，去温暖那些你从未见过的人。'
+            })
+          }
+        ]
+      }
+    ];
+
+    // ==========================================
+    // Game State
+    // ==========================================
+    let selectedCharId = CHARACTERS[0].id;
+    let state = null;
+    let pendingNext = null;
+
+    function createInitialState(charObj) {
+      return {
+        char: charObj,
+        age: 15,
+        stage: '第一幕 · 分科抉择',
+        stepIndex: 1,
+        stats: { ...charObj.initialStats },
+        flags: new Set(charObj.initialFlags),
+        burnoutCount: 0,
+        altruismCount: 0,
+        route: null, // 'research' | 'bigtech' | 'steady'
+        usedRandomIds: new Set(),
+        history: [],
+        crisisPendingResume: null
+      };
+    }
+
+    // ==========================================
+    // Storage for Ending Gallery
+    // ==========================================
+    const STORAGE_KEY = 'cs_sim_unlocked_endings_v1';
+
+    function loadUnlockedEndings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { main: [], egg: false };
+        return JSON.parse(raw);
+      } catch {
+        return { main: [], egg: false };
+      }
+    }
+
+    function saveUnlockedEnding(endingId, hasEgg) {
+      try {
+        const data = loadUnlockedEndings();
+        if (!data.main.includes(endingId)) data.main.push(endingId);
+        if (hasEgg) data.egg = true;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch {
+        // ignore
+      }
+    }
+
+    // ==========================================
+    // Main Story Nodes (1 to 10)
+    // ==========================================
+    function getMainNode(stepIndex, s) {
+      const cid = s.char.id;
+
+      switch (stepIndex) {
+        case 1: {
+          const choices = [
+            {
+              label: 'A. 物化生 / 物化技（硬核理科组合）',
+              sub: '不留退路地冲向所有 985 计算机与人工智能专业报考资格。',
+              effect: () => ({
+                deltas: { algo: 15, energy: -5 },
+                addFlags: ['物理底色'],
+                note: '你在电磁学和题海里杀出重围，拿到了所有理工科计算机专业的入场券。'
+              })
+            },
+            {
+              label: 'B. 物政地（保物理资格的折中组合）',
+              sub: '保住计算机报考资格的同时，给大脑留一点人文喘息空间。',
+              effect: () => ({
+                deltas: { biz: 10, algo: 5 },
+                note: '你的时间分配更加游刃有余，也为日后理解产品与商业逻辑打下了底子。'
+              })
+            }
+          ];
+
+          if (cid === 'lu_xinghe') {
+            choices.push({
+              label: 'C. 【陆星河专属】停课冲刺 NOI 信息学竞赛',
+              sub: '把文化课暂放一边，赌上青春在机房里死磕图论与动态规划。',
+              isExclusive: true,
+              effect: () => ({
+                deltas: { algo: 20, energy: -10 },
+                addFlags: ['物理底色', '竞赛履历'],
+                note: '你在机房里敲坏了两个机械键盘，终于拿到了强基与名校破格的硬核筹码。'
+              })
+            });
+          }
+
+          return {
+            step: 1,
+            age: 15,
+            act: '第一幕 · 高一分科与高考志愿',
+            title: '节点 1：高一选科抉择',
+            desc: '选科通知单发到手里，机房的电脑还闪烁着未关闭的 C++ 窗口。班主任提醒：“学计算机以后要啃高数、离散和算法，物理是硬门槛。”你决定怎么选？',
+            choices
+          };
+        }
+
+        case 2: {
+          const choices = [
+            {
+              label: 'A. 死磕 985 计算机强校',
+              sub: '哪怕分数压线、不服从调剂风险极高，也要冲进顶尖 CS 学院。',
+              effect: () => ({
+                deltas: { algo: 10, wealth: 10, energy: -5 },
+                addFlags: ['名校光环'],
+                note: '打开录取查询页面那一刻，你和家人都长舒了一口气——名校的校友圈已向你敞开。'
+              })
+            },
+            {
+              label: 'B. 报考顶尖高校“计算机 + 金融/设计”交叉试验班',
+              sub: '左手写代码，右手懂商业与交互，走复合型人才路线。',
+              effect: () => ({
+                deltas: { biz: 15, algo: 5 },
+                addFlags: ['跨界视野'],
+                note: '双倍课业让你忙得脚不沾地，但也让你早早跳出了纯码农的单一视角。'
+              })
+            },
+            {
+              label: 'C. 稳妥进入性价比高的软件工程强校',
+              sub: '不卷冷门调剂，专注于大一就开始上手写工程项目。',
+              effect: () => ({
+                deltas: { arch: 10, energy: 5 },
+                note: '没有大起大落的分数焦虑，你一入学就进了学校的创新工程中心。'
+              })
+            }
+          ];
+
+          return {
+            step: 2,
+            age: 18,
+            act: '第一幕 · 高一分科与高考志愿',
+            title: '节点 2：高考志愿填报',
+            desc: '成绩出炉，客厅里亲戚们七嘴八舌：“计算机现在工资是高，但听说 35 岁就要被优化了，真要往里冲吗？”你握着鼠标，定下第一志愿：',
+            choices
+          };
+        }
+
+        case 3: {
+          const choices = [
+            {
+              label: 'A. 泡在 ACM 集训队 / 实验室刷算法与顶会代码',
+              sub: '每周 50 道硬核算法题，为了比赛与科研打牢绝对的算法壁垒。',
+              effect: () => ({
+                deltas: { algo: 15, energy: -10 },
+                note: '深夜机房的泡面味成了你的青春记忆，你的算法直觉和手撕代码速度远超同龄人。'
+              })
+            },
+            {
+              label: 'B. 在 GitHub 折腾开源项目、参加黑客松',
+              sub: '和天南海北的极客一起 48 小时憋出一个能跑的 Demo。',
+              effect: () => ({
+                deltas: { arch: 15, wealth: 5 },
+                addFlags: ['开源极客'],
+                note: '你的 GitHub 主页渐渐一片绿意盎然，收获了第一批技术同好。'
+              })
+            },
+            {
+              label: 'C. 提前卷大厂日常实习 / 接全栈外包单子',
+              sub: '早早进入真实生产环境写业务代码，顺便赚出生活费和学费。',
+              effect: () => ({
+                deltas: { biz: 15, wealth: 15, algo: -5 },
+                note: '看着银行卡里不断增长的实习工资，你第一次体会到技术变现的爽感。'
+              })
+            }
+          ];
+
+          if (cid === 'shen_qingqiu') {
+            choices.push({
+              label: 'D. 【沈清秋专属】冲刺国家奖学金 + 担任机房助管',
+              sub: '用极致的自律把绩点拉满，顺便靠机房勤工俭学解决生活费。',
+              isExclusive: true,
+              effect: () => ({
+                deltas: { algo: 10, wealth: 10 },
+                note: '既拿到了沉甸甸的国奖证书，又没向家里伸手要过一分钱，心里格外踏实。'
+              })
+            });
+          } else if (cid === 'xu_anran') {
+            choices.push({
+              label: 'D. 【许安然专属】自学开源神课 + 接小程序外包攒第一桶金',
+              sub: '弥补学校课程落差，靠实战外包快速建立工程自信与现金流。',
+              isExclusive: true,
+              effect: () => ({
+                deltas: { biz: 10, wealth: 15, arch: 5 },
+                note: '虽然起点普通，但你靠自己写出的上线项目赚到了大学第一笔五位数收入。'
+              })
+            });
+          }
+
+          return {
+            step: 3,
+            age: 19,
+            act: '第二幕 · 大学四年与路径分化',
+            title: '节点 3：大二技术栈分化',
+            desc: '学完《数据结构》和《计算机组成原理》，班上有人开始被指针和汇编劝退，也有人已经开始发论文或接单赚钱。你的课余时间投向哪里？',
+            choices
+          };
+        }
+
+        case 4: {
+          const directResearch = s.stats.algo >= 40;
+          return {
+            step: 4,
+            age: 22,
+            act: '第二幕 · 大学四年与路径分化',
+            title: '节点 4：本科毕业十字路口',
+            desc: '大四毕业季，宿舍四个人走向了完全不同的未来。打包行李的间隙，你最后一次确认自己接下来的主赛道：',
+            choices: [
+              {
+                label: 'A1. 保研 / 考研直博（走学术科研线）',
+                sub: directResearch
+                  ? '【工程算法 ≥ 40】你已具备直通保研的硬实力，从容进入实验室深造！'
+                  : '【工程算法 < 40】需要经历高压考研冲刺（发量精力 -15）。',
+                effect: (st) => {
+                  st.route = 'research';
+                  return {
+                    deltas: directResearch ? { algo: 10 } : { algo: 10, energy: -15 },
+                    note: directResearch
+                      ? '你顺利拿到顶尖实验室的保研资格，准备向顶会发起冲击。'
+                      : '在自习室啃完无数遍 408 专业课后，你顶着压力上岸了研究生。'
+                  };
+                }
+              },
+              {
+                label: 'A2. 死磕秋招进互联网大厂研发岗（走大厂一线线）',
+                sub: '收割高薪 Offer，直接面对亿级流量与高强度迭代的商业战场。',
+                effect: (st) => {
+                  st.route = 'bigtech';
+                  return {
+                    deltas: { arch: 10, wealth: 15, energy: -10 },
+                    note: '拿到大厂白菜/SP Offer 那天，你买了一台顶配显示器犒劳自己。'
+                  };
+                }
+              },
+              {
+                label: 'B. 申请海外名校 CS Master',
+                sub: '前置要求：积蓄人脉 ≥ 25（消耗 20 积蓄人脉）。视野开阔，可接触前沿工业界与科研生态。',
+                locked: s.stats.wealth < 25,
+                lockReason: '需要 积蓄人脉 ≥ 25',
+                effect: (st) => {
+                  st.route = st.stats.algo >= st.stats.arch ? 'research' : 'bigtech';
+                  return {
+                    deltas: { wealth: -20, arch: 15, biz: 10 },
+                    note: '跨越大洋的求学经历极大地拓宽了你的技术视野与全球化人脉。'
+                  };
+                }
+              },
+              {
+                label: 'C. 考取国企 / 银行科技部 / 选调生求稳',
+                sub: '避开 996 内卷，换取稳定的编内节奏与长期保障。',
+                effect: (st) => {
+                  st.route = 'steady';
+                  return {
+                    deltas: { energy: 15 },
+                    addFlags: ['体制内安稳'],
+                    note: '虽然起薪不如大厂诱人，但每天准点下班的夕阳让你觉得无比自由。'
+                  };
+                }
+              }
+            ]
+          };
+        }
+
+        case 5: {
+          if (s.route === 'research') {
+            return {
+              step: 5,
+              age: 24,
+              act: '第三幕 · 新手期洗礼与27岁震荡',
+              title: '节点 5：顶会截稿前夜的实验室危机',
+              desc: '距离 NeurIPS / CVPR 截稿只剩 48 小时，实验室的 GPU 集群突然爆出硬件故障，关键消融实验还没跑完，导师却在群里催着先交一版初稿。',
+              choices: [
+                {
+                  label: 'A. 自费租云卡熬夜重写脚本死磕到底',
+                  sub: '宁可延期也要保证每一组实验数据 100% 真实可复现。',
+                  effect: () => ({
+                    deltas: { algo: 15, energy: -15 },
+                    addFlags: ['学术坚守'],
+                    note: '连续熬了两个通宵后实验终于跑通，你守住了学术生涯最珍贵的底线。'
+                  })
+                },
+                {
+                  label: 'B. 挑几组最好看的局部结果先凑数投稿',
+                  sub: '先把论文水出来满足毕业要求，细节以后再说。',
+                  effect: () => ({
+                    deltas: { biz: 10, algo: -5 },
+                    note: '论文勉强交了上去，但每次审稿人问起复现细节，你心里都有些发虚。'
+                  })
+                }
+              ]
+            };
+          } else if (s.route === 'bigtech') {
+            return {
+              step: 5,
+              age: 24,
+              act: '第三幕 · 新手期洗礼与27岁震荡',
+              title: '节点 5：大厂新人的 996 与线上故障',
+              desc: '产品经理凌晨两点还在改核心需求，而你刚合入主干的代码又不小心触发了一次轻微的线上延迟抖动，群里主管已经开始追问原因。',
+              choices: [
+                {
+                  label: 'A. 主动扛下复盘，连夜重构核心模块并补齐监控压测',
+                  sub: '把每一次踩坑都变成扎实的工程架构经验。',
+                  effect: () => ({
+                    deltas: { arch: 15, energy: -15 },
+                    note: '你的复盘文档被部门当作范本传阅，技术口碑迅速建立起来。'
+                  })
+                },
+                {
+                  label: 'B. 学会职场“向上管理”与边界推诿，把脏活分给外包',
+                  sub: '在复杂大组织里优先保住绩效与发量，少背锅多汇报。',
+                  effect: () => ({
+                    deltas: { biz: 15, algo: -5 },
+                    note: '你迅速摸透了大厂生存法则，PPT 做得比代码还漂亮。'
+                  })
+                }
+              ]
+            };
+          } else {
+            return {
+              step: 5,
+              age: 24,
+              act: '第三幕 · 新手期洗礼与27岁震荡',
+              title: '节点 5：安稳围城里的技术焦虑',
+              desc: '每天的日常是写立项公文、对接外包厂商和开不完的协调会。看着昔日同窗在大厂拿着双倍年薪和股票，你的心里开始泛起波澜。',
+              choices: [
+                {
+                  label: 'A. 保持定力，利用准点下班的时间搞开源/副业提升硬实力',
+                  sub: '手里有粮心里不慌，绝不让自己在安稳里丧失技术敏感度。',
+                  effect: () => ({
+                    deltas: { biz: 10, energy: 5 },
+                    note: '你把别人加班的时间用来打磨自己的技术栈，日子过得从容又充实。'
+                  })
+                },
+                {
+                  label: 'B. 不甘心就此养老，辞职跳槽杀回一线互联网大厂',
+                  sub: '趁年轻再搏一把高薪与高并发实战！',
+                  effect: (st) => {
+                    st.route = 'bigtech';
+                    return {
+                      deltas: { arch: 10, wealth: 10, energy: -15 },
+                      note: '经过一轮地狱级刷题面试，你成功拿到了大厂社招 Offer，重新回到快车道。'
+                    };
+                  }
+                }
+              ]
+            };
+          }
+        }
+
+        case 6:
+          return {
+            step: 6,
+            age: 27,
+            act: '第三幕 · 新手期洗礼与27岁震荡',
+            title: '节点 6：27 岁的技术迭代与生活边界',
+            desc: '前端后端框架半年一换，大模型论文每天刷屏；与此同时，伴侣/朋友抱怨你“周末都在看技术文档，连吃顿饭都在回告警群”。你决定：',
+            choices: [
+              {
+                label: 'A. 强制每周留出两天彻底断网，去运动、陪家人和好好睡觉',
+                sub: '把“可持续发展”放回第一位，拒绝做一次性消耗品。',
+                effect: () => ({
+                  deltas: { energy: 20, wealth: -5 },
+                  note: '睡眠质量和体能明显回升，你发现脱离工位后大脑反而更清醒了。'
+                })
+              },
+              {
+                label: 'B. 深夜和几个靠谱老同学在烧烤摊碰杯，决定一起组局搞副业/开源',
+                sub: '一个人的力量有限，一群志同道合的工程师能走得更远。',
+                effect: () => ({
+                  deltas: { arch: 10, wealth: 10 },
+                  addFlags: ['黄金搭档'],
+                  note: '你们在餐巾纸上画下了第一个产品草图，一份跨越十年的技术同盟就此结下。'
+                })
+              },
+              {
+                label: 'C. 趁年轻继续 996 死磕高职级与年终奖',
+                sub: '多攒一点期权和现金，为后面的不确定性铺厚垫子。',
+                effect: () => ({
+                  deltas: { wealth: 15, energy: -15 },
+                  note: '银行卡数字飞速上涨，但体检报告上的箭头也悄悄多了起来。'
+                })
+              }
+            ]
+          };
+
+        case 7: {
+          let scenarioText = '';
+          if (s.route === 'research') {
+            scenarioText = '“非升即走”的考核倒计时已经挂在墙上，合作者压低声音暗示你：“稍微改一下基线对比的跑分，中了顶会咱们都能保住位子。”与此同时，大模型科研范式正在颠覆传统方向。';
+          } else {
+            scenarioText = '35 岁优化潮的阴影逼近，业务方在评审会上要求你把“大数据杀熟与隐蔽用户隐私采集”写进核心推荐算法，否则整个团队都要被裁撤。';
+          }
+
+          const canAiBreak = s.stats.algo >= 45 || s.stats.arch >= 45 || s.flags.has('开源极客');
+
+          const choices = [
+            {
+              label: 'A. 守住工程师与学术伦理底线，拒绝写黑产/造假代码',
+              sub: '宁可丢掉眼前奖金或考核加分，也不把自己的名字钉在耻辱柱上。',
+              effect: () => ({
+                deltas: { wealth: -10, energy: 10 },
+                addFlags: ['技术伦理'],
+                altruism: 1,
+                note: '你强硬地拒绝了灰色需求。虽然短期收入受损，但你晚上睡得无比踏实。'
+              })
+            },
+            {
+              label: 'B. 向现实低头，按要求上线灰色功能 / 微调数据',
+              sub: '保住高薪和位子要紧，反正出事了也有公司/团队兜着？',
+              effect: (st) => {
+                const flag = st.route === 'research' ? '学术污点' : '黑产隐患';
+                return {
+                  deltas: { wealth: 25, energy: -15 },
+                  addFlags: [flag],
+                  note: '年终奖确实很丰厚，但每次看到行业合规新闻时，你的后背总会冒出一丝凉意。'
+                };
+              }
+            },
+            {
+              label: 'C. 技术破局：全面拥抱 AI Infra 与大模型应用架构',
+              sub: '前置要求：工程算法 ≥ 45，或系统架构 ≥ 45，或持有【开源极客】。',
+              locked: !canAiBreak,
+              lockReason: '需要 工程算法≥45 / 系统架构≥45 / 开源极客',
+              effect: () => ({
+                deltas: { arch: 20, biz: 15 },
+                addFlags: ['AI先驱'],
+                note: '你成功完成了从传统开发向 AI 核心架构的跃迁，成了猎头疯狂争抢的稀缺人才。'
+              })
+            }
+          ];
+
+          if (cid === 'zhou_zimo') {
+            choices.push({
+              label: 'D. 【周子墨专属】带着天使资金与人脉出走，独立创办 AI 科技公司',
+              sub: '不跟大厂内卷也不写灰色代码，自己当老板定义产品！',
+              isExclusive: true,
+              effect: () => ({
+                deltas: { biz: 20, wealth: 15 },
+                addFlags: ['AI先驱', '技术伦理'],
+                note: '你递交了辞呈，在科技园租下第一间办公室，正式开启了自己的创业征程。'
+              })
+            });
+          }
+
+          return {
+            step: 7,
+            age: 33,
+            act: '第四幕 · 35岁危机前夜与伦理抉择',
+            title: '节点 7：职业伦理与 AI 浪潮破局',
+            desc: scenarioText,
+            choices
+          };
+        }
+
+        case 8: {
+          const choices = [
+            {
+              label: 'A. 拒绝无底线内卷，把周末和健康还给家庭',
+              sub: '少拿一点绩效，陪孩子长大、带父母体检，重构生活秩序。',
+              effect: () => ({
+                deltas: { energy: 15, wealth: -5 },
+                note: '房贷压力还在，但家人久违的笑容让你找回了努力工作的真正意义。'
+              })
+            },
+            {
+              label: 'B. 咬牙接下高强度跨部门救火项目，死守高薪',
+              sub: '中年不敢停下脚步，你决定再拼几年把房贷提前还清。',
+              effect: () => ({
+                deltas: { wealth: 15, energy: -15 },
+                note: '项目顺利交付了，可连续的熬夜加班让你的体检指标亮起了好几盏红灯。'
+              })
+            }
+          ];
+
+          if (cid === 'xu_anran') {
+            choices.push({
+              label: 'C. 【许安然专属】依托多年积累转型远程工作 + 独立软件变现',
+              sub: '用海外远程合同与自己的小产品构建抗裁员护城河。',
+              isExclusive: true,
+              effect: () => ({
+                deltas: { energy: 10, biz: 15 },
+                note: '你彻底摆脱了坐班和 35 岁年龄歧视，在家里也能赚到体面的美元/人民币收入。'
+              })
+            });
+          }
+
+          return {
+            step: 8,
+            age: 38,
+            act: '第四幕 · 35岁危机前夜与伦理抉择',
+            title: '节点 8：38 岁的房贷、裁员潮与家庭',
+            desc: '部门新一轮架构调整风声鹤唳，家里每月的房贷与孩子教育账单静静躺在桌面。面对事业与家庭的拉扯，你选择：',
+            choices
+          };
+        }
+
+        case 9: {
+          const hasStain = s.flags.has('学术污点') || s.flags.has('黑产隐患');
+          const canExpert = (s.stats.algo >= 65 || s.stats.arch >= 65) && !hasStain;
+          const canCTO = s.stats.wealth >= 45 && s.stats.biz >= 45;
+          const canIndie = s.flags.has('AI先驱') || s.flags.has('开源极客');
+
+          return {
+            step: 9,
+            age: 45,
+            act: '第五幕 · 第二曲线与55岁终章',
+            title: '节点 9：45 岁的事业定型与第二曲线',
+            desc: '四十五岁，曾经一起通宵打游戏的室友各自走散在完全不同的江湖。站在职业生涯的最后一次跃迁口，你现在的积累能支撑你走向哪条路？',
+            choices: [
+              {
+                label: 'A. 学术/首席专家线：竞聘博导 / 首席架构师 / 出版经典技术著作',
+                sub: '前置要求：（工程算法 ≥ 65 或 系统架构 ≥ 65）且履历清白无污点。',
+                locked: !canExpert,
+                lockReason: hasStain ? '因存在污点/黑产隐患无法解锁' : '需要 工程算法 ≥ 65 或 系统架构 ≥ 65',
+                effect: (st) => {
+                  const isAlgo = st.stats.algo >= st.stats.arch;
+                  return {
+                    deltas: isAlgo ? { algo: 15, wealth: 15 } : { arch: 15, wealth: 15 },
+                    note: '你站上了行业技术峰会的主讲台，成为了真正意义上的定海神针。'
+                  };
+                }
+              },
+              {
+                label: 'B. 创业/高管线：担任科技公司 CTO 或联合创办硬核企业',
+                sub: '前置要求：积蓄人脉 ≥ 45 且 产品商业 ≥ 45。',
+                locked: !canCTO,
+                lockReason: '需要 积蓄人脉 ≥ 45 且 产品商业 ≥ 45',
+                effect: (st) => {
+                  const hasPartner = st.flags.has('黄金搭档');
+                  return {
+                    deltas: { biz: 15, wealth: hasPartner ? 35 : 20 },
+                    note: hasPartner
+                      ? '你与当年的【黄金搭档】强强联手，公司估值一路狂飙！'
+                      : '你正式坐上技术一号位，将多年技术积累转化为实打实的商业帝国。'
+                  };
+                }
+              },
+              {
+                label: 'C. AI 时代独立开发者 / 一人公司',
+                sub: '前置要求：持有【AI先驱】或【开源极客】。靠 SaaS 工具与 AI 产品实现睡后收入。',
+                locked: !canIndie,
+                lockReason: '需要持有【AI先驱】或【开源极客】',
+                effect: () => ({
+                  deltas: { biz: 20, arch: 10 },
+                  note: '你一个人就是一支全栈研发团队，用精巧的 AI 产品服务着全球付费用户。'
+                })
+              },
+              {
+                label: 'D. 退居二线 / 跨界生活：彻底告别告警群，开咖啡馆或教青少年编程',
+                sub: '受够了无尽的迭代与 KPI，把余生还给阳光、猫咪和自由。',
+                effect: () => ({
+                  deltas: { energy: 25, wealth: -10 },
+                  altruism: 1,
+                  note: '你卸载了所有工作沟通软件，每天睡到自然醒，整个人容光焕发。'
+                })
+              }
+            ]
+          };
+        }
+
+        case 10:
+          return {
+            step: 10,
+            age: 55,
+            act: '第五幕 · 第二曲线与55岁终章',
+            title: '节点 10：55 岁退休与传承',
+            desc: '站在 55 岁的节点，抽屉里放着旧 ThinkPad、工牌、期权协议或泛黄的顶会论文。你决定如何为自己的技术人生写下最后一行注释？',
+            choices: [
+              {
+                label: 'A. 封存键盘，去世界各地看未曾看过的风景',
+                sub: '把代码交给年轻人，轻装上阵去看山看海。',
+                effect: () => ({
+                  deltas: { energy: 5 },
+                  note: '你关掉电脑合上盖子，这一次，不再关心任何系统的延迟与吞吐量。'
+                })
+              },
+              {
+                label: 'B. 退而不休，继续维护公益开源项目 / 指导年轻工程师',
+                sub: '不为名利，只为把火种传递下去。',
+                effect: () => ({
+                  deltas: { arch: 5 },
+                  altruism: 1,
+                  note: '每周给开源社区合入几个 PR，成了你晚年最快乐的消遣。'
+                })
+              },
+              {
+                label: 'C. 把四十年踩坑经验写成开源工程手册留给下一代',
+                sub: '无论是架构神来之笔还是线上删库惨案，都值得被后来者看见。',
+                effect: () => ({
+                  deltas: { algo: 5 },
+                  altruism: 1,
+                  note: '敲下最后一个句号时，你仿佛看到了当年那个 15 岁坐在机房里的自己。'
+                })
+              }
+            ]
+          };
+      }
+    }
+
+    // ==========================================
+    // Ending Resolver (Including Sudden Death!)
+    // ==========================================
+    function resolveEnding(s, forcedSuddenDeath = false) {
+      if (forcedSuddenDeath) {
+        return {
+          ending: ENDINGS_CATALOG.find(e => e.id === 'sudden_death'),
+          hasEgg: false
+        };
+      }
+
+      const has = (f) => s.flags.has(f);
+      const st = s.stats;
+      let mainId = 'ordinary_coder';
+
+      if (has('学术污点') || has('黑产隐患')) {
+        mainId = 'exile';
+      } else if (s.burnoutCount >= 2 || st.energy < 20) {
+        mainId = 'burnout_outsider';
+      } else if (st.algo >= 75 && (has('学术坚守') || has('技术伦理'))) {
+        mainId = 'turing_tower';
+      } else if (st.arch >= 75 && has('技术伦理')) {
+        mainId = 'arch_master';
+      } else if (has('AI先驱') && st.biz >= 65) {
+        mainId = 'ai_creator';
+      } else if (st.biz >= 70 && st.wealth >= 65) {
+        mainId = 'unicorn_partner';
+      } else if (has('体制内安稳') && st.energy >= 50) {
+        mainId = 'state_tech_guardian';
+      } else if (st.energy >= 60) {
+        mainId = 'digital_nomad';
+      } else {
+        mainId = 'ordinary_coder';
+      }
+
+      const ending = ENDINGS_CATALOG.find(e => e.id === mainId);
+      const hasEgg = has('技术伦理') && (has('开源极客') || s.altruismCount >= 3);
+      return { ending, hasEgg };
+    }
+
+    // ==========================================
+    // UI Elements & Rendering
+    // ==========================================
+    const els = {
+      screenStart: document.getElementById('screen-start'),
+      screenGame: document.getElementById('screen-game'),
+      screenEnding: document.getElementById('screen-ending'),
+      characterGrid: document.getElementById('character-grid'),
+      selectedCharPreview: document.getElementById('selected-char-preview'),
+      btnStartGame: document.getElementById('btn-start-game'),
+      btnStartLabel: document.getElementById('btn-start-label'),
+      btnJournal: document.getElementById('btn-journal'),
+      journalCount: document.getElementById('journal-count'),
+      btnGallery: document.getElementById('btn-gallery'),
+      galleryCount: document.getElementById('gallery-count'),
+      btnSound: document.getElementById('btn-sound'),
+      iconSoundOn: document.getElementById('icon-sound-on'),
+      iconSoundOff: document.getElementById('icon-sound-off'),
+      btnRestartTop: document.getElementById('btn-restart-top'),
+      hudCharBadge: document.getElementById('hud-char-badge'),
+      hudAge: document.getElementById('hud-age'),
+      hudStage: document.getElementById('hud-stage'),
+      hudStepLabel: document.getElementById('hud-step-label'),
+      hudProgressBar: document.getElementById('hud-progress-bar'),
+      hudFlags: document.getElementById('hud-flags'),
+      boxEnergy: document.getElementById('box-energy'),
+      badgeLowEnergy: document.getElementById('badge-low-energy'),
+      storyCard: document.getElementById('story-card'),
+      eventTypeBadge: document.getElementById('event-type-badge'),
+      eventAgeNote: document.getElementById('event-age-note'),
+      eventTitle: document.getElementById('event-title'),
+      eventDesc: document.getElementById('event-desc'),
+      settlementBox: document.getElementById('settlement-box'),
+      settlementNote: document.getElementById('settlement-note'),
+      settlementDeltas: document.getElementById('settlement-deltas'),
+      btnNextStep: document.getElementById('btn-next-step'),
+      choicesContainer: document.getElementById('choices-container'),
+      endingBanner: document.getElementById('ending-banner'),
+      endingBadge: document.getElementById('ending-badge'),
+      endingTitle: document.getElementById('ending-title'),
+      endingEpigram: document.getElementById('ending-epigram'),
+      endingSummary: document.getElementById('ending-summary'),
+      endingEasterEgg: document.getElementById('ending-easter-egg'),
+      endingCharSummary: document.getElementById('ending-char-summary'),
+      endingStatsGrid: document.getElementById('ending-stats-grid'),
+      endingFlags: document.getElementById('ending-flags'),
+      btnEndingJournal: document.getElementById('btn-ending-journal'),
+      btnEndingGallery: document.getElementById('btn-ending-gallery'),
+      btnPlayAgain: document.getElementById('btn-play-again'),
+      modalJournal: document.getElementById('modal-journal'),
+      journalList: document.getElementById('journal-list'),
+      closeJournal: document.getElementById('close-journal'),
+      modalGallery: document.getElementById('modal-gallery'),
+      galleryList: document.getElementById('gallery-list'),
+      closeGallery: document.getElementById('close-gallery'),
+      modalRestart: document.getElementById('modal-restart'),
+      cancelRestart: document.getElementById('cancel-restart'),
+      confirmRestart: document.getElementById('confirm-restart')
+    };
+
+    function renderCharacterSelection() {
+      els.characterGrid.innerHTML = '';
+      CHARACTERS.forEach(c => {
+        const isSelected = c.id === selectedCharId;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `char-card text-left p-4 rounded-xl border-2 cursor-pointer flex flex-col gap-2.5 ${
+          isSelected
+            ? 'border-cyan-500 bg-cyan-950/30 shadow-lg shadow-cyan-950/40'
+            : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center border ${c.colorBg} shrink-0">
+                <i data-lucide="${c.icon}" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="font-bold text-base text-white flex items-center gap-2">
+                  <span>${c.name}</span>
+                  ${isSelected ? '<span class="font-mono-code text-[10px] px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold">ACTIVE</span>' : ''}
+                </div>
+                <div class="text-xs font-medium text-slate-400">${c.title}</div>
+              </div>
+            </div>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${c.bio}</p>
+          <div class="grid grid-cols-5 gap-1 pt-1.5 border-t border-slate-800 text-center">
+            <div class="bg-slate-900 rounded py-1"><div class="text-[10px] text-slate-500">算法</div><div class="font-mono-code text-xs font-bold text-cyan-400">${c.initialStats.algo}</div></div>
+            <div class="bg-slate-900 rounded py-1"><div class="text-[10px] text-slate-500">架构</div><div class="font-mono-code text-xs font-bold text-violet-400">${c.initialStats.arch}</div></div>
+            <div class="bg-slate-900 rounded py-1"><div class="text-[10px] text-slate-500">商业</div><div class="font-mono-code text-xs font-bold text-amber-400">${c.initialStats.biz}</div></div>
+            <div class="bg-slate-900 rounded py-1"><div class="text-[10px] text-slate-500">精力</div><div class="font-mono-code text-xs font-bold text-emerald-400">${c.initialStats.energy}</div></div>
+            <div class="bg-slate-900 rounded py-1"><div class="text-[10px] text-slate-500">积蓄</div><div class="font-mono-code text-xs font-bold text-sky-400">${c.initialStats.wealth}</div></div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${c.traits.map(t => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${c.badgeBg}">${t}</span>`).join('')}
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          SoundFX.click();
+          selectedCharId = c.id;
+          renderCharacterSelection();
+        });
+
+        els.characterGrid.appendChild(card);
+      });
+
+      const current = CHARACTERS.find(c => c.id === selectedCharId);
+      els.selectedCharPreview.innerHTML = `
+        <p class="font-medium text-cyan-300 flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+          <span>${current.perkNote}</span>
+        </p>
+      `;
+      els.btnStartLabel.textContent = `以「${current.name}」启动人生`;
+      renderIcons();
+    }
+
+    function updateGalleryBadge() {
+      const unlocked = loadUnlockedEndings();
+      const mainCount = unlocked.main.filter(id => id !== 'sudden_death').length;
+      els.galleryCount.textContent = `${mainCount}/9`;
+    }
+
+    function updateHUD(lastDeltas = null) {
+      els.hudCharBadge.innerHTML = `<i data-lucide="${state.char.icon}" class="w-3.5 h-3.5"></i><span>${state.char.name}</span>`;
+      els.hudAge.textContent = `v${state.age}.0 (${state.age}岁)`;
+      els.hudStage.textContent = state.stage;
+      els.hudStepLabel.textContent = `${state.stepIndex}/10`;
+      els.hudProgressBar.style.width = `${(state.stepIndex / 10) * 100}%`;
+      els.journalCount.textContent = String(state.history.length);
+
+      ['algo', 'arch', 'biz', 'energy', 'wealth'].forEach((key) => {
+        const statEl = document.getElementById(`stat-${key}`);
+        statEl.textContent = state.stats[key];
+        const deltaEl = document.getElementById(`delta-${key}`);
+        if (lastDeltas && lastDeltas[key]) {
+          const val = lastDeltas[key];
+          deltaEl.textContent = val > 0 ? `+${val}` : `${val}`;
+          deltaEl.className = `font-mono-code font-semibold ${val > 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+          deltaEl.classList.remove('hidden');
+          statEl.classList.remove('stat-pop');
+          void statEl.offsetWidth;
+          statEl.classList.add('stat-pop');
+        } else {
+          deltaEl.classList.add('hidden');
+        }
+      });
+
+      if (state.stats.energy < 20) {
+        els.boxEnergy.classList.add('bg-rose-950/60', 'border-rose-500/50');
+        els.badgeLowEnergy.classList.remove('hidden');
+      } else {
+        els.boxEnergy.classList.remove('bg-rose-950/60', 'border-rose-500/50');
+        els.badgeLowEnergy.classList.add('hidden');
+      }
+
+      if (state.flags.size === 0) {
+        els.hudFlags.innerHTML = '<span class="text-slate-500 italic text-[11px]">none</span>';
+      } else {
+        els.hudFlags.innerHTML = Array.from(state.flags).map(flag => {
+          const isBad = flag === '学术污点' || flag === '黑产隐患' || flag === '经历过过劳宕机';
+          const cls = isBad
+            ? 'bg-rose-950/80 text-rose-300 border-rose-500/40'
+            : 'bg-cyan-950/70 text-cyan-300 border-cyan-500/30';
+          return `<span class="px-2 py-0.5 rounded-md border text-[11px] font-medium ${cls}">${flag}</span>`;
+        }).join('');
+      }
+      renderIcons();
+    }
+
+    function applyEffects(result) {
+      const deltas = result.deltas || {};
+      const actualDeltas = {};
+
+      for (const [key, val] of Object.entries(deltas)) {
+        const prev = state.stats[key];
+        let next = prev + val;
+        if (key === 'energy') next = Math.min(100, next);
+        state.stats[key] = next;
+        actualDeltas[key] = next - prev;
+      }
+
+      const addedFlags = [];
+      if (result.addFlags) {
+        result.addFlags.forEach(f => {
+          if (!state.flags.has(f)) {
+            state.flags.add(f);
+            addedFlags.push(f);
+          }
+        });
+      }
+
+      if (result.altruism) {
+        state.altruismCount += result.altruism;
+      }
+
+      return { actualDeltas, addedFlags };
+    }
+
+    function renderEventCard(badgeText, badgeStyle, title, desc, ageNote, choices, onSelect) {
+      els.storyCard.classList.remove('animate-enter');
+      void els.storyCard.offsetWidth;
+      els.storyCard.classList.add('animate-enter');
+
+      els.storyCard.classList.toggle('crisis-pulse', badgeStyle === 'crisis');
+      els.storyCard.classList.toggle('border-rose-500/60', badgeStyle === 'crisis');
+
+      els.eventTypeBadge.textContent = badgeText;
+      if (badgeStyle === 'crisis') {
+        els.eventTypeBadge.className = 'font-mono-code inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-950 text-rose-300 border border-rose-500/50';
+      } else if (badgeStyle === 'random') {
+        els.eventTypeBadge.className = 'font-mono-code inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-950/80 text-amber-300 border border-amber-500/40';
+      } else {
+        els.eventTypeBadge.className = 'font-mono-code inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-950 text-cyan-300 border border-cyan-500/30';
+      }
+
+      els.eventAgeNote.textContent = ageNote || '';
+      els.eventTitle.textContent = title;
+      els.eventDesc.textContent = desc;
+
+      els.settlementBox.classList.add('hidden');
+      els.choicesContainer.classList.remove('hidden');
+      els.choicesContainer.innerHTML = '';
+
+      choices.forEach((choice, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = Boolean(choice.locked);
+        btn.className = choice.locked
+          ? 'choice-btn w-full text-left p-3.5 sm:p-4 rounded-xl border border-slate-800 bg-slate-950/50 opacity-50 cursor-not-allowed'
+          : choice.isExclusive
+            ? 'choice-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-violet-500/50 bg-violet-950/25 hover:bg-violet-950/40 cursor-pointer'
+            : 'choice-btn w-full text-left p-3.5 sm:p-4 rounded-xl border border-slate-800 bg-slate-950/70 hover:bg-slate-900 cursor-pointer';
+
+        btn.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <span class="font-semibold text-sm sm:text-base text-slate-100">${choice.label}</span>
+            ${choice.locked ? `<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-medium border border-slate-700"><i data-lucide="lock" class="w-3 h-3"></i>${choice.lockReason || '未解锁'}</span>` : ''}
+          </div>
+          ${choice.sub ? `<p class="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">${choice.sub}</p>` : ''}
+        `;
+
+        if (!choice.locked) {
+          btn.addEventListener('click', () => {
+            SoundFX.click();
+            onSelect(choice, idx);
+          });
+        }
+
+        els.choicesContainer.appendChild(btn);
+      });
+
+      renderIcons();
+    }
+
+    function showSettlement(note, actualDeltas, addedFlags, nextCallback) {
+      els.choicesContainer.classList.add('hidden');
+      els.settlementBox.classList.remove('hidden');
+      els.settlementNote.textContent = note;
+
+      const chips = [];
+      for (const [key, val] of Object.entries(actualDeltas)) {
+        if (val === 0) continue;
+        const pos = val > 0;
+        chips.push(`<span class="font-mono-code px-2.5 py-1 rounded-lg text-xs font-semibold border ${pos ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40' : 'bg-rose-950/80 text-rose-300 border-rose-500/40'}">${STAT_LABELS[key]} ${pos ? '+' : ''}${val}</span>`);
+      }
+      addedFlags.forEach(f => {
+        const isBad = f === '学术污点' || f === '黑产隐患' || f === '经历过过劳宕机';
+        chips.push(`<span class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${isBad ? 'bg-rose-950/80 text-rose-300 border-rose-500/40' : 'bg-cyan-950/80 text-cyan-300 border-cyan-500/40'}">获得标签：${f}</span>`);
+      });
+
+      els.settlementDeltas.innerHTML = chips.length
+        ? chips.join('')
+        : '<span class="text-xs text-slate-500">属性无明显变化</span>';
+
+      pendingNext = nextCallback;
+    }
+
+    function checkCrisisOrProceed(afterCallback) {
+      if (state.stats.energy <= 0) {
+        // Sudden Death Hidden Ending Trigger:
+        // If already experienced burnout crisis before (burnoutCount >= 1) and energy drops <= 0 again,
+        // sudden cardiac arrest / BSOD hidden ending triggers immediately!
+        if (state.burnoutCount >= 1) {
+          SoundFX.suddenDeath();
+          state.history.push({
+            age: state.age,
+            title: '[FATAL ERROR] 凌晨三点的蓝屏',
+            choice: '发量精力彻底耗尽，系统强行熔断',
+            note: '连续过劳击穿了最后的生理防线……'
+          });
+          showEnding(true);
+          return true;
+        }
+
+        SoundFX.crisis();
+        state.crisisPendingResume = afterCallback;
+        renderEventCard(
+          'KERNEL_PANIC · 过劳宕机',
+          'crisis',
+          '【996 宕机危机事件】身体强制熔断',
+          '你的发量精力已经跌至零点！连续通宵改 Bug、盯着屏幕的眼前发黑和剧烈心悸让你在工位上骤然倒下，被同事紧急送往医院急诊。医生严肃下达最后通牒：必须停工强制休整。',
+          `${state.age}岁`,
+          [
+            {
+              label: '停下一切代码与内卷，接受住院调养',
+              sub: '发量精力恢复至 20，但积蓄人脉 -15；若再次归零将有猝死风险！',
+              effect: (st) => {
+                st.burnoutCount += 1;
+                const diff = 20 - st.stats.energy;
+                return {
+                  deltas: { energy: diff, wealth: -15 },
+                  addFlags: ['经历过过劳宕机'],
+                  note: '在医院挂了一周水后你勉强出院。你第一次真切意识到：身体才是唯一不能宕机的底层服务器。'
+                };
+              }
+            }
+          ],
+          (choice) => {
+            const res = choice.effect(state);
+            const { actualDeltas, addedFlags } = applyEffects(res);
+            state.history.push({
+              age: state.age,
+              title: '【996 宕机危机事件】',
+              choice: choice.label,
+              note: res.note
+            });
+            updateHUD(actualDeltas);
+            const resumeFn = state.crisisPendingResume;
+            state.crisisPendingResume = null;
+            showSettlement(res.note, actualDeltas, addedFlags, resumeFn);
+          }
+        );
+        return true;
+      }
+      return false;
+    }
+
+    function maybeTriggerRandomEvent(completedStep, onDone) {
+      // Trigger after nodes 2, 4, 6, 8 — guarantees multiple random events in every playthrough!
+      const triggerSteps = [2, 4, 6, 8];
+      if (!triggerSteps.includes(completedStep)) {
+        onDone();
+        return;
+      }
+
+      const pool = RANDOM_EVENTS.filter(ev =>
+        !state.usedRandomIds.has(ev.id) &&
+        completedStep >= ev.minStep &&
+        completedStep <= ev.maxStep
+      );
+
+      if (pool.length === 0) {
+        onDone();
+        return;
+      }
+
+      const ev = pool[Math.floor(Math.random() * pool.length)];
+      state.usedRandomIds.add(ev.id);
+
+      renderEventCard(
+        'RANDOM_EVENT',
+        'random',
+        ev.title,
+        ev.desc,
+        `${state.age}岁`,
+        ev.choices,
+        (choice) => {
+          const res = choice.effect(state);
+          const { actualDeltas, addedFlags } = applyEffects(res);
+          state.history.push({
+            age: state.age,
+            title: ev.title,
+            choice: choice.label,
+            note: res.note
+          });
+          updateHUD(actualDeltas);
+          SoundFX.positive();
+          showSettlement(res.note, actualDeltas, addedFlags, () => {
+            if (!checkCrisisOrProceed(onDone)) {
+              onDone();
+            }
+          });
+        }
+      );
+    }
+
+    function loadMainNode(stepIdx) {
+      if (stepIdx > 10) {
+        showEnding(false);
+        return;
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const node = getMainNode(stepIdx, state);
+      state.stepIndex = stepIdx;
+      state.age = node.age;
+      state.stage = node.act;
+      updateHUD();
+
+      renderEventCard(
+        `MAIN_NODE ${stepIdx}/10`,
+        'main',
+        node.title,
+        node.desc,
+        `${node.age}岁`,
+        node.choices,
+        (choice) => {
+          const res = choice.effect(state);
+          const { actualDeltas, addedFlags } = applyEffects(res);
+          state.history.push({
+            age: node.age,
+            title: node.title,
+            choice: choice.label,
+            note: res.note
+          });
+          updateHUD(actualDeltas);
+          SoundFX.positive();
+
+          const proceedAfterNode = () => {
+            if (stepIdx >= 10) {
+              showEnding(false);
+            } else {
+              maybeTriggerRandomEvent(stepIdx, () => loadMainNode(stepIdx + 1));
+            }
+          };
+
+          showSettlement(res.note, actualDeltas, addedFlags, () => {
+            if (!checkCrisisOrProceed(proceedAfterNode)) {
+              proceedAfterNode();
+            }
+          });
+        }
+      );
+    }
+
+    function showEnding(forcedSuddenDeath = false) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const { ending, hasEgg } = resolveEnding(state, forcedSuddenDeath);
+      saveUnlockedEnding(ending.id, hasEgg);
+      updateGalleryBadge();
+
+      els.screenGame.classList.add('hidden');
+      els.screenGame.classList.remove('flex');
+      els.screenEnding.classList.remove('hidden');
+      els.screenEnding.classList.add('flex');
+
+      if (ending.isSuddenDeath) {
+        els.endingBanner.className = 'bg-gradient-to-br from-rose-950 via-slate-950 to-black p-5 sm:p-9 space-y-3 border-b border-rose-900/60 glitch-enter';
+        els.endingBadge.className = 'font-mono-code inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/50 text-xs font-semibold';
+        els.endingBadge.innerHTML = `<i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i><span>FATAL_ERROR · 进程强行终止于 ${state.age} 岁</span>`;
+      } else {
+        els.endingBanner.className = 'bg-gradient-to-br from-slate-950 via-cyan-950/70 to-violet-950/70 p-5 sm:p-9 space-y-3 border-b border-slate-800';
+        els.endingBadge.className = 'font-mono-code inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 text-xs font-semibold';
+        els.endingBadge.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>PROCESS EXITED · 55岁人生终章</span>`;
+      }
+
+      els.endingTitle.textContent = ending.title;
+      els.endingEpigram.textContent = ending.epigram;
+      els.endingSummary.textContent = ending.summary;
+
+      if (hasEgg) {
+        els.endingEasterEgg.classList.remove('hidden');
+      } else {
+        els.endingEasterEgg.classList.add('hidden');
+      }
+
+      els.endingCharSummary.innerHTML = `主角：<strong class="text-white">${state.char.name}</strong>（${state.char.title}）`;
+
+      els.endingStatsGrid.innerHTML = ['algo', 'arch', 'biz', 'energy', 'wealth'].map(key => `
+        <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+          <div class="text-[11px] text-slate-400">${STAT_LABELS[key]}</div>
+          <div class="font-mono-code text-lg font-bold text-cyan-300 mt-0.5">${state.stats[key]}</div>
+        </div>
+      `).join('');
+
+      if (state.flags.size > 0) {
+        els.endingFlags.innerHTML = `<span class="font-mono-code text-xs text-slate-500 mr-1">flags:</span>` +
+          Array.from(state.flags).map(f => `<span class="px-2 py-0.5 rounded-md bg-cyan-950 text-cyan-300 border border-cyan-500/30 text-xs font-medium">${f}</span>`).join('');
+      } else {
+        els.endingFlags.innerHTML = '';
+      }
+
+      if (!ending.isSuddenDeath) {
+        SoundFX.ending();
+        if (ending.id !== 'exile' && ending.id !== 'burnout_outsider') {
+          launchConfetti();
+        }
+      }
+      renderIcons();
+    }
+
+    function startNewGame() {
+      const charObj = CHARACTERS.find(c => c.id === selectedCharId) || CHARACTERS[0];
+      state = createInitialState(charObj);
+      els.screenStart.classList.add('hidden');
+      els.screenEnding.classList.add('hidden');
+      els.screenEnding.classList.remove('flex');
+      els.screenGame.classList.remove('hidden');
+      els.screenGame.classList.add('flex');
+
+      els.btnJournal.classList.remove('hidden');
+      els.btnJournal.classList.add('inline-flex');
+      els.btnRestartTop.classList.remove('hidden');
+      els.btnRestartTop.classList.add('inline-flex');
+
+      loadMainNode(1);
+    }
+
+    function returnToCharacterSelect() {
+      els.screenGame.classList.add('hidden');
+      els.screenGame.classList.remove('flex');
+      els.screenEnding.classList.add('hidden');
+      els.screenEnding.classList.remove('flex');
+      els.screenStart.classList.remove('hidden');
+      els.btnJournal.classList.remove('inline-flex');
+      els.btnJournal.classList.add('hidden');
+      els.btnRestartTop.classList.remove('inline-flex');
+      els.btnRestartTop.classList.add('hidden');
+      renderCharacterSelection();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openJournalModal() {
+      if (!state || state.history.length === 0) {
+        els.journalList.innerHTML = '<p class="text-slate-500 text-center py-8 font-mono-code">// git log: 暂无提交记录</p>';
+      } else {
+        els.journalList.innerHTML = state.history.map((item, idx) => `
+          <div class="relative pl-5 border-l-2 border-cyan-500/40 pb-1">
+            <span class="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-cyan-400"></span>
+            <div class="flex items-center gap-2 text-xs text-slate-400 mb-0.5 font-mono-code">
+              <span class="font-semibold text-cyan-400">v${item.age}.0</span>
+              <span>·</span>
+              <span>#${idx + 1} ${item.title}</span>
+            </div>
+            <div class="font-medium text-slate-100">${item.choice}</div>
+            <p class="text-xs text-slate-400 mt-1">${item.note}</p>
+          </div>
+        `).join('');
+      }
+      els.modalJournal.classList.remove('hidden');
+      els.modalJournal.classList.add('flex');
+    }
+
+    function openGalleryModal() {
+      const unlocked = loadUnlockedEndings();
+      const cards = ENDINGS_CATALOG.map((e) => {
+        const isUnlocked = unlocked.main.includes(e.id);
+        const borderCls = e.isSuddenDeath
+          ? (isUnlocked ? 'bg-rose-950/50 border-rose-500/50 sm:col-span-2' : 'bg-slate-950/60 border-slate-800 opacity-75 sm:col-span-2')
+          : (isUnlocked ? 'bg-cyan-950/30 border-cyan-500/40' : 'bg-slate-950/60 border-slate-800 opacity-75');
+
+        return `
+          <div class="p-3.5 rounded-xl border ${borderCls}">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-bold ${e.isSuddenDeath && isUnlocked ? 'text-rose-300' : 'text-slate-100'}">${isUnlocked ? e.title : (e.isSuddenDeath ? '隐藏突发结局：？？？' : '结局（未解锁）')}</span>
+              ${isUnlocked ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-mono-code ${e.isSuddenDeath ? 'bg-rose-500/20 text-rose-300' : 'bg-cyan-500/20 text-cyan-300'} font-semibold">UNLOCKED</span>` : ''}
+            </div>
+            <p class="text-xs text-slate-400">${isUnlocked ? e.epigram : `触发线索：${e.hint}`}</p>
+          </div>
+        `;
+      });
+
+      cards.push(`
+        <div class="p-3.5 rounded-xl border sm:col-span-2 ${unlocked.egg ? 'bg-amber-950/40 border-amber-500/40' : 'bg-slate-950/60 border-slate-800 opacity-75'}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-bold text-amber-300">${unlocked.egg ? '隐藏彩蛋：【开源火种】' : '隐藏彩蛋：？？？'}</span>
+            ${unlocked.egg ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono-code font-semibold">UNLOCKED</span>' : ''}
+          </div>
+          <p class="text-xs text-slate-400">${unlocked.egg ? '全剧守住技术伦理，并热心参与开源或公益传承。' : '触发线索：守住技术伦理，同时热心开源或公益传承。'}</p>
+        </div>
+      `);
+
+      els.galleryList.innerHTML = cards.join('');
+      els.modalGallery.classList.remove('hidden');
+      els.modalGallery.classList.add('flex');
+    }
+
+    // ==========================================
+    // Event Listeners
+    // ==========================================
+    els.btnStartGame.addEventListener('click', () => {
+      SoundFX.click();
+      startNewGame();
+    });
+
+    els.btnNextStep.addEventListener('click', () => {
+      SoundFX.click();
+      if (typeof pendingNext === 'function') {
+        const fn = pendingNext;
+        pendingNext = null;
+        fn();
+      }
+    });
+
+    els.btnSound.addEventListener('click', () => {
+      const isMuted = SoundFX.toggleMute();
+      els.iconSoundOn.classList.toggle('hidden', isMuted);
+      els.iconSoundOff.classList.toggle('hidden', !isMuted);
+    });
+
+    els.btnJournal.addEventListener('click', openJournalModal);
+    els.btnEndingJournal.addEventListener('click', openJournalModal);
+    els.closeJournal.addEventListener('click', () => {
+      els.modalJournal.classList.add('hidden');
+      els.modalJournal.classList.remove('flex');
+    });
+
+    els.btnGallery.addEventListener('click', openGalleryModal);
+    els.btnEndingGallery.addEventListener('click', openGalleryModal);
+    els.closeGallery.addEventListener('click', () => {
+      els.modalGallery.classList.add('hidden');
+      els.modalGallery.classList.remove('flex');
+    });
+
+    els.btnRestartTop.addEventListener('click', () => {
+      els.modalRestart.classList.remove('hidden');
+      els.modalRestart.classList.add('flex');
+    });
+
+    els.cancelRestart.addEventListener('click', () => {
+      els.modalRestart.classList.add('hidden');
+      els.modalRestart.classList.remove('flex');
+    });
+
+    els.confirmRestart.addEventListener('click', () => {
+      els.modalRestart.classList.add('hidden');
+      els.modalRestart.classList.remove('flex');
+      SoundFX.click();
+      returnToCharacterSelect();
+    });
+
+    els.btnPlayAgain.addEventListener('click', () => {
+      SoundFX.click();
+      returnToCharacterSelect();
+    });
+
+    [els.modalJournal, els.modalGallery, els.modalRestart].forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      });
+    });
+
+    function initGameUI() {
+      renderCharacterSelection();
+      updateGalleryBadge();
+      renderIcons();
+    }
+    if (document.readyState !== 'loading') {
+      initGameUI();
+    } else {
+      document.addEventListener('DOMContentLoaded', initGameUI);
+    }
+  </script>
+</body>
+</html>
